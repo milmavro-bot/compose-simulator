@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jetpack Compose - Интерактивен симулатор на изображения</title>
+    <style>
+        :root {
+            --primary: #3ddc84; /* Android Green */
+            --primary-dark: #073042; /* Android Navy */
+            --bg-light: #f8f9fa;
+            --border-color: #dee2e6;
+            --text-dark: #212529;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #e9ecef;
+        }
+
+        /* --- ЛЯВ ПАНЕЛ (Контроли и Код) --- */
+        .left-panel {
+            width: 45%;
+            min-width: 450px;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .header {
+            padding: 20px 25px;
+            background-color: var(--primary-dark);
+            color: white;
+            border-bottom: 4px solid var(--primary);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .controls-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+        }
+
+        .control-group {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-group h3 {
+            font-size: 16px;
+            color: var(--primary-dark);
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--primary);
+            display: inline-block;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dark);
+            width: 45%;
+        }
+
+        select, input[type="range"], input[type="color"] {
+            width: 55%;
+            padding: 6px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .value-badge {
+            display: inline-block;
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: monospace;
+            min-width: 40px;
+            text-align: center;
+            margin-left: 5px;
+        }
+
+        /* --- КОД РЕДАКТОР --- */
+        .code-panel {
+            background-color: #282c34;
+            padding: 15px 25px;
+            border-top: 1px solid #1a1d24;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .code-panel h3 {
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #abb2bf;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        pre {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #abb2bf;
+            white-space: pre-wrap;
+        }
+
+        /* Синтактично оцветяване */
+        .kw { color: #c678dd; } /* keyword */
+        .fn { color: #61afef; } /* function */
+        .str { color: #98c379; } /* string */
+        .num { color: #d19a66; } /* number */
+        .typ { color: #e5c07b; } /* type */
+
+        /* --- ДЕСЕН ПАНЕЛ (Телефон) --- */
+        .right-panel {
+            width: 55%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: radial-gradient(#ced4da 1px, transparent 1px);
+            background-size: 20px 20px;
+            position: relative;
+        }
+
+        /* Рамка на телефона */
+        .phone {
+            width: 380px;
+            height: 740px;
+            background-color: white;
+            border: 12px solid #212529;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #495057;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Камера / Notch */
+        .notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 28px;
+            background-color: #212529;
+            border-bottom-left-radius: 14px;
+            border-bottom-right-radius: 14px;
+            z-index: 20;
+        }
+
+        .screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            padding-top: 35px; /* Място под камерата */
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px 15px 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        /* Симулация на Compose Column */
+        .compose-column {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        /* Симулация на обекта Modifier */
+        .modifier-wrapper {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Важно за изрязването (clip) */
+            box-sizing: border-box;
+            background-color: transparent;
+        }
+
+        /* Симулация на самото изображение */
+        .compose-image {
+            width: 100%;
+            height: 100%;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            object-fit: contain; /* По подразбиране е Fit */
+        }
+
+        .compose-text {
+            padding: 16px;
+            font-size: 16px;
+            color: #212529;
+            font-family: Roboto, sans-serif;
+            border-top: 1px solid #f1f3f5;
+            width: 100%;
+        }
+
+        /* Скролбар */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f8f9fa; }
+        ::-webkit-scrollbar-thumb { background: #adb5bd; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6c757d; }
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <div class="header">
+            <h1>Jetpack Compose Lab</h1>
+            <p>Учебно съдържание по ПГПИ 12. клас. Интерактивен симулатор на компонента Image и модификатори.</p>
+        </div>
+
+        <div class="controls-container">
+            
+            <div class="control-group">
+                <h3>1. Мащабиране (contentScale)</h3>
+                <div class="control-row">
+                    <label>Режим:</label>
+                    <select id="ctrl-scale">
+                        <option value="Fit">Fit (По подразбиране)</option>
+                        <option value="Crop">Crop (Изрязване без празно място)</option>
+                        <option value="FillBounds">FillBounds (Непропорционално)</option>
+                        <option value="Inside">Inside (Прибира вътре)</option>
+                        <option value="None">None (Оригинал)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>2. Размери (Modifier.size)</h3>
+                <div class="control-row">
+                    <label>Ширина (width): <span class="value-badge" id="val-w">250</span></label>
+                    <input type="range" id="ctrl-w" min="100" max="380" value="250">
+                </div>
+                <div class="control-row">
+                    <label>Височина (height): <span class="value-badge" id="val-h">250</span></label>
+                    <input type="range" id="ctrl-h" min="100" max="550" value="250">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>3. Модификатори за стил и форма</h3>
+                <div class="control-row">
+                    <label>Фонов цвят (background):</label>
+                    <input type="color" id="ctrl-bg" value="#ffffff">
+                </div>
+                <div class="control-row">
+                    <label>Уплътнение (padding): <span class="value-badge" id="val-pad">0</span></label>
+                    <input type="range" id="ctrl-pad" min="0" max="50" value="0">
+                </div>
+                <div class="control-row">
+                    <label>Рамка (border width): <span class="value-badge" id="val-bw">0</span></label>
+                    <input type="range" id="ctrl-bw" min="0" max="25" value="0">
+                </div>
+                <div class="control-row">
+                    <label>Цвят на рамка:</label>
+                    <input type="color" id="ctrl-bc" value="#FF0000">
+                </div>
+                <div class="control-row">
+                    <label>Изрязване (clip):</label>
+                    <select id="ctrl-clip">
+                        <option value="None">Без изрязване (RectangleShape)</option>
+                        <option value="CircleShape">CircleShape (Кръг)</option>
+                        <option value="RoundedCornerShape">RoundedCornerShape(30.dp)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>4. Прозрачност</h3>
+                <div class="control-row">
+                    <label>Алфа канал (alpha): <span class="value-badge" id="val-alpha">1.0</span></label>
+                    <input type="range" id="ctrl-alpha" min="0.1" max="1.0" step="0.1" value="1.0">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="code-panel">
+            <h3>Генериран Kotlin код в реално време:</h3>
+            <pre id="code-output"></pre>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="phone">
+            <div class="notch"></div>
+            <div class="screen">
+                <div class="status-bar">
+                    <span>10:30</span>
+                    <span>📶 🔋 100%</span>
+                </div>
+                <div class="compose-column">
+                    <!-- Симулиран Image Компонент -->
+                    <div id="sim-wrapper" class="modifier-wrapper">
+                        <!-- Използваме подобна на Вашата снимка на зимни дръвчета от Unsplash -->
+                        <img id="sim-image" class="compose-image" src="https://images.unsplash.com/photo-1543373014-cfe4f4bc1cdf?auto=format&fit=crop&w=800&q=80" alt="Зима">
+                    </div>
+                    <div class="compose-text">Hello Android!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Извличане на всички нужни DOM елементи
+        const ctrlScale = document.getElementById('ctrl-scale');
+        const ctrlW = document.getElementById('ctrl-w');
+        const ctrlH = document.getElementById('ctrl-h');
+        const ctrlBg = document.getElementById('ctrl-bg');
+        const ctrlPad = document.getElementById('ctrl-pad');
+        const ctrlBw = document.getElementById('ctrl-bw');
+        const ctrlBc = document.getElementById('ctrl-bc');
+        const ctrlClip = document.getElementById('ctrl-clip');
+        const ctrlAlpha = document.getElementById('ctrl-alpha');
+
+        const valW = document.getElementById('val-w');
+        const valH = document.getElementById('val-h');
+        const valPad = document.getElementById('val-pad');
+        const valBw = document.getElementById('val-bw');
+        const valAlpha = document.getElementById('val-alpha');
+
+        const wrapper = document.getElementById('sim-wrapper');
+        const img = document.getElementById('sim-image');
+        const codeOutput = document.getElementById('code-output');
+
+        // Основна функция за ъпдейт на Визуализацията и Кода
+        function updatePlayground() {
+            // Четене на стойности
+            const scale = ctrlScale.value;
+            const w = ctrlW.value;
+            const h = ctrlH.value;
+            const bg = ctrlBg.value;
+            const pad = ctrlPad.value;
+            const bw = ctrlBw.value;
+            const bc = ctrlBc.value;
+            const clip = ctrlClip.value;
+            const alpha = parseFloat(ctrlAlpha.value).toFixed(1);
+
+            // 1. Ъпдейт на визуалните баджове с числата
+            valW.innerText = w;
+            valH.innerText = h;
+            valPad.innerText = pad;
+            valBw.innerText = bw;
+            valAlpha.innerText = alpha;
+
+            // 2. Ъпдейт на CSS (Симулация на Compose логиката)
+            wrapper.style.width = w + 'px';
+            wrapper.style.height = h + 'px';
+            
+            // Ако цветът е бял (#ffffff), го правим прозрачен, за да не се бърка с фона
+            wrapper.style.backgroundColor = bg === '#ffffff' ? 'transparent' : bg;
+            
+            wrapper.style.padding = pad + 'px';
+            wrapper.style.opacity = alpha;
+
+            // Логика за Изрязване (Clip)
+            let borderRadius = '0px';
+            if (clip === 'CircleShape') {
+                borderRadius = '50%';
+            } else if (clip === 'RoundedCornerShape') {
+                borderRadius = '30px';
+            }
+            wrapper.style.borderRadius = borderRadius;
+
+            // Логика за Рамка (Border)
+            if (bw > 0) {
+                wrapper.style.border = `${bw}px solid ${bc}`;
+            } else {
+                wrapper.style.border = 'none';
+            }
+
+            // Мащабиране (Транслиране на ContentScale към CSS object-fit)
+            switch(scale) {
+                case 'Fit': img.style.objectFit = 'contain'; break;
+                case 'Crop': img.style.objectFit = 'cover'; break;
+                case 'FillBounds': img.style.objectFit = 'fill'; break;
+                case 'Inside': img.style.objectFit = 'scale-down'; break;
+                case 'None': img.style.objectFit = 'none'; break;
+            }
+
+            // 3. Генериране на синтактично правилен Kotlin/Compose код
+            generateCode(scale, w, h, bg, pad, bw, bc, clip, alpha);
+        }
+
+        function generateCode(scale, w, h, bg, pad, bw, bc, clip, alpha) {
+            let modifiers = [];
+            
+            // Размер (size)
+            modifiers.push(`.<span class="fn">size</span>(<span class="num">${w}</span>.dp, <span class="num">${h}</span>.dp)`);
+            
+            // Фон (background) - конвертиране на HEX към Compose Color
+            if (bg !== '#ffffff') {
+                let hexColor = '0xFF' + bg.substring(1).toUpperCase();
+                modifiers.push(`.<span class="fn">background</span>(<span class="typ">Color</span>(${hexColor}))`);
+            }
+            
+            // Уплътнение (padding)
+            if (pad > 0) {
+                modifiers.push(`.<span class="fn">padding</span>(<span class="num">${pad}</span>.dp)`);
+            }
+            
+            // Рамка (border)
+            if (bw > 0) {
+                let hexColor = '0xFF' + bc.substring(1).toUpperCase();
+                let shapeStr = clip !== 'None' ? `, shape = <span class="typ">${clip === 'RoundedCornerShape' ? 'RoundedCornerShape(30.dp)' : clip}</span>` : ', shape = <span class="typ">RectangleShape</span>';
+                modifiers.push(`.<span class="fn">border</span>(<span class="num">${bw}</span>.dp, <span class="typ">Color</span>(${hexColor})${shapeStr})`);
+            }
+            
+            // Изрязване (clip)
+            if (clip !== 'None') {
+                let shapeStr = clip === 'RoundedCornerShape' ? 'RoundedCornerShape(30.dp)' : clip;
+                modifiers.push(`.<span class="fn">clip</span>(<span class="typ">${shapeStr}</span>)`);
+            }
+
+            // Сглобяване на целия код
+            let code = `<span class="kw">@Composable</span>\n`;
+            code += `<span class="kw">fun</span> <span class="fn">DemoFunc</span>(name: <span class="typ">String</span>) {\n`;
+            code += `    <span class="typ">Column</span> {\n`;
+            code += `        <span class="typ">Image</span>(\n`;
+            code += `            painter = <span class="fn">painterResource</span>(R.drawable.<span class="str">yellow_winter_background</span>),\n`;
+            code += `            contentDescription = <span class="kw">null</span>`;
+            
+            if (scale !== 'Fit') {
+                code += `,\n            contentScale = <span class="typ">ContentScale</span>.${scale}`;
+            }
+
+            if (modifiers.length > 0) {
+                code += `,\n            modifier = <span class="typ">Modifier</span>\n                ${modifiers.join('\n                ')}`;
+            }
+
+            if (alpha < 1.0) {
+                code += `,\n            alpha = <span class="num">${alpha}f</span>`;
+            }
+
+            code += `\n        )\n`;
+            code += `        <span class="typ">Text</span>(text = <span class="str">"Hello $name!"</span>)\n`;
+            code += `    }\n`;
+            code += `}`;
+
+            codeOutput.innerHTML = code;
+        }
+
+        // Закачане на събития към всички контроли, за да реагират при дърпане
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('input', updatePlayground);
+        });
+
+        // Инициализиране при зареждане на страницата
+        updatePlayground();
+    </script>
+</body>
+</html>
