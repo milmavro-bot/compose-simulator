@@ -152,6 +152,22 @@
         .num { color: #d19a66; } /* number */
         .typ { color: #e5c07b; } /* type */
 
+        /* --- АВТОРСКИ ФУТЪР --- */
+        .author-footer {
+            background-color: #1e2227; /* Малко по-тъмно от код панела */
+            color: #7f848e;
+            padding: 12px 25px;
+            font-size: 12px;
+            text-align: center;
+            border-top: 1px solid #181a1f;
+            line-height: 1.4;
+        }
+        
+        .author-footer strong {
+            color: #abb2bf;
+            font-weight: 600;
+        }
+
         /* --- ДЕСЕН ПАНЕЛ (Телефон) --- */
         .right-panel {
             width: 55%;
@@ -328,6 +344,12 @@
             <h3>Генериран Kotlin код в реално време:</h3>
             <pre id="code-output"></pre>
         </div>
+        
+        <!-- АВТОРСКИ ФУТЪР -->
+        <div class="author-footer">
+            &copy; <span id="current-year"></span> Авторско право: <strong>Милен Мавродиев</strong>. Всички права запазени.<br>
+            Авторски образователен ресурс по ПГПИ.
+        </div>
     </div>
 
     <div class="right-panel">
@@ -351,6 +373,9 @@
     </div>
 
     <script>
+        // Задаване на текущата година в полето за авторско право
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
         // Извличане на всички нужни DOM елементи
         const ctrlScale = document.getElementById('ctrl-scale');
         const ctrlW = document.getElementById('ctrl-w');
