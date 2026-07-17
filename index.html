@@ -57,6 +57,22 @@
             opacity: 0.9;
         }
 
+        /* --- НОВ БАДЖ С АВТОРСКО ПРАВО НАЙ-ГОРЕ --- */
+        .author-badge {
+            margin-top: 15px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-left: 4px solid var(--primary);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #ffffff;
+            display: inline-block;
+        }
+        
+        .author-badge strong {
+            color: var(--primary);
+        }
+
         .controls-container {
             flex: 1;
             overflow-y: auto;
@@ -177,6 +193,7 @@
             background-image: radial-gradient(#ced4da 1px, transparent 1px);
             background-size: 20px 20px;
             position: relative;
+            overflow-y: auto; /* В случай че телефонът е по-голям от екрана */
         }
 
         /* Рамка на телефона */
@@ -191,6 +208,7 @@
             flex-direction: column;
             position: relative;
             overflow: hidden;
+            transform: scale(0.9); /* Леко смаляваме за по-малки екрани */
         }
 
         /* Камера / Notch */
@@ -272,6 +290,11 @@
         <div class="header">
             <h1>Jetpack Compose Lab</h1>
             <p>Учебно съдържание по ПГПИ 12. клас. Интерактивен симулатор на компонента Image и модификатори.</p>
+            
+            <!-- ТУК Е АВТОРСКОТО ПРАВО НАЙ-ГОРЕ -->
+            <div class="author-badge">
+                &copy; Copyright 2024: <strong>Милен Мавродиев</strong> (V ПКС)
+            </div>
         </div>
 
         <div class="controls-container">
@@ -345,9 +368,9 @@
             <pre id="code-output"></pre>
         </div>
         
-        <!-- АВТОРСКИ ФУТЪР -->
+        <!-- АВТОРСКИ ФУТЪР ДОЛУ -->
         <div class="author-footer">
-            &copy; <span id="current-year"></span> Авторско право: <strong>Милен Мавродиев</strong>. Всички права запазени.<br>
+            Copyright &copy; <span id="current-year"></span> <strong>Милен Мавродиев</strong>. Всички права запазени.<br>
             Авторски образователен ресурс по ПГПИ.
         </div>
     </div>
